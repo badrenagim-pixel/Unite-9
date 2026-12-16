@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=720, height=1280" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      :root { --mint: #5fffd0; --mint-soft: rgb(95 255 208 / 35%); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 720px; height: 1280px; overflow: hidden; background: #03080a; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+        background: radial-gradient(ellipse 80% 55% at 50% 62%, #0b1f1d 0%, #050d10 55%, #020507 100%); }
+
+      /* light beam rising from the projector */
+      #beam { position: absolute; left: 0; top: 0; width: 720px; height: 1280px;
+        background: linear-gradient(0deg, rgb(95 255 208 / 26%) 0%, rgb(95 255 208 / 8%) 55%, rgb(95 255 208 / 0%) 92%);
+        clip-path: polygon(16% 8%, 84% 8%, 76% 91%, 24% 91%);
+        -webkit-mask-image: linear-gradient(180deg,#000 80%,transparent 90%); mask-image: linear-gradient(180deg,#000 80%,transparent 90%); }
+      #beamCore { position: absolute; left: 0; top: 0; width: 720px; height: 1280px;
+        background: linear-gradient(0deg, rgb(160 255 230 / 18%) 0%, rgb(160 255 230 / 0%) 70%);
+        clip-path: polygon(38% 30%, 62% 30%, 58% 91%, 42% 91%);
+        -webkit-mask-image: linear-gradient(180deg,#000 80%,transparent 90%); mask-image: linear-gradient(180deg,#000 80%,transparent 90%); }
+
+      /* projector disc: concentric glowing rings, seen at an angle */
+      #disc { position: absolute; left: 60px; top: 1080px; width: 600px; height: 170px; }
+      #disc svg { width: 100%; height: 100%; overflow: visible; }
+
+      /* the figure: mint hologram, see-through, outline glow, legs dissolving into the beam */
+      #figWrap { position: absolute; left: -76px; top: 120px; width: 872px; height: 1150px; transform-origin: 50% 100%;
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 90%); mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 90%); }
+      #fig { position: absolute; inset: 0; }
+      #fig img { width: 100%; height: 100%; display: block; filter: url(#holoTint) drop-shadow(0 0 3px var(--mint)) drop-shadow(0 0 14px rgb(95 255 208 / 55%)); opacity: 0.9; }
+      #scan { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+        background: repeating-linear-gradient(0deg, rgb(2 10 10 / 55%) 0 2px, rgb(2 10 10 / 0%) 2px 5px); }
+      #sweep { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+      #band { position: absolute; left: 0; top: 0; width: 100%; height: 22%;
+        background: linear-gradient(180deg, rgb(180 255 235 / 0%) 0%, rgb(180 255 235 / 38%) 50%, rgb(180 255 235 / 0%) 100%); }
+      #glitch { position: absolute; left: 0; width: 100%; height: 26px; top: 380px; overflow: hidden; opacity: 0; }
+
+      /* dust rising in the beam */
+      #dust { position: absolute; inset: 0; pointer-events: none; }
+      .mote { position: absolute; left: 0; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 6px var(--mint); display: block; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <!-- map brightness to mint: dark suit stays faint, highlights glow -->
+      <filter id="holoTint" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0.06 0.16 0.03 0 0.02  0.30 0.80 0.15 0 0.10  0.24 0.62 0.12 0 0.08  0 0 0 1 0" />
+        <feComponentTransfer><feFuncR type="gamma" exponent="0.85" amplitude="1.1" /><feFuncG type="gamma" exponent="0.85" amplitude="1.15" /><feFuncB type="gamma" exponent="0.85" amplitude="1.1" /></feComponentTransfer>
+      </filter>
+    </svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="720" data-height="1280">
+      <div id="beam" data-layout-ignore></div>
+      <div id="beamCore" data-layout-ignore></div>
+      <div id="disc" data-layout-ignore>
+        <svg viewBox="0 0 600 170">
+          <defs><radialGradient id="pad" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5fffd0" stop-opacity="0.55" /><stop offset="0.5" stop-color="#5fffd0" stop-opacity="0.12" /><stop offset="1" stop-color="#5fffd0" stop-opacity="0" /></radialGradient></defs>
+          <ellipse cx="300" cy="85" rx="300" ry="85" fill="url(#pad)" />
+          <ellipse cx="300" cy="85" rx="290" ry="80" fill="none" stroke="#5fffd0" stroke-opacity="0.55" stroke-width="3" />
+          <ellipse cx="300" cy="85" rx="235" ry="64" fill="none" stroke="#5fffd0" stroke-opacity="0.45" stroke-width="2" />
+          <ellipse id="dash" cx="300" cy="85" rx="185" ry="50" fill="none" stroke="#9fffe4" stroke-opacity="0.7" stroke-width="3" stroke-dasharray="18 14" />
+          <ellipse cx="300" cy="85" rx="130" ry="35" fill="none" stroke="#5fffd0" stroke-opacity="0.5" stroke-width="2" />
+          <ellipse cx="300" cy="85" rx="70" ry="19" fill="#5fffd0" fill-opacity="0.25" stroke="#c8fff0" stroke-opacity="0.9" stroke-width="3" />
+        </svg>
+      </div>
+      <div id="figWrap" data-layout-ignore>
+        <div id="fig">
+          <img src="assets/cutout.png" alt="" />
+          <div id="scan"></div>
+          <div id="sweep"><div id="band"></div></div>
+        </div>
+      </div>
+      <div id="dust" data-layout-ignore></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // rising dust: seeded, each mote loops a whole number of times in 10 s
+      (function () {
+        let s = 2718;
+        const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+        const dust = document.getElementById("dust");
+        for (let i = 0; i < 26; i++) {
+          const m = document.createElement("i");
+          m.className = "mote";
+          dust.appendChild(m);
+          const x = 190 + r() * 340, cycles = 1 + Math.floor(r() * 2), period = 10 / cycles, phase = r();
+          const y0 = 1150, y1 = 380 + r() * 300;
+          // start partway up so the screen is never empty; the path is periodic, so frame 300 = frame 0
+          tl.fromTo(m, { x: x, y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase) },
+            { y: y1, opacity: 0, duration: period * (1 - phase), ease: "none" }, 0);
+          tl.fromTo(m, { y: y0, opacity: 0.6 }, { y: y1, opacity: 0, duration: period, ease: "none", repeat: cycles - 1, immediateRender: false }, period * (1 - phase));
+          tl.fromTo(m, { y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase) }, { y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase), duration: 0.001, immediateRender: false }, 10 - 0.001);
+        }
+      })();
+      // breathing (4 breaths) and a slight sway (2 sways), all back to start at 10 s
+      tl.set("#figWrap", { scaleY: 1, y: 0, rotation: 0 }, 0);
+      tl.to("#figWrap", { scaleY: 1.006, y: -2, duration: 1.25, ease: "sine.inOut", yoyo: true, repeat: 7 }, 0);
+      tl.fromTo("#figWrap", { rotation: 0 }, { keyframes: [{ rotation: 0.3, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }, { rotation: -0.3, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }], repeat: 1 }, 0);
+      // scan lines drift up by whole 5 px periods (40 periods)
+      tl.fromTo("#scan", { backgroundPositionY: "0px" }, { backgroundPositionY: "-200px", duration: 10, ease: "none" }, 0);
+      // a scan band rises through the figure twice
+      tl.fromTo("#band", { yPercent: 470 }, { yPercent: -120, duration: 2.2, ease: "power1.inOut", repeat: 1, repeatDelay: 2.8 }, 1.0);
+      // gentle flicker: two soft dips, far under 3 per second
+      [[3.1, 0.72], [7.6, 0.78]].forEach(([t, o]) => {
+        tl.to("#fig", { opacity: o, duration: 0.06, ease: "none" }, t);
+        tl.to("#fig", { opacity: 1, duration: 0.14, ease: "power1.out" }, t + 0.06);
+      });
+      // one tiny sideways jitter, like a hologram catching interference
+      tl.to("#fig", { x: 4, duration: 0.05, ease: "none" }, 6.2);
+      tl.to("#fig", { x: 0, duration: 0.1, ease: "power1.out" }, 6.25);
+      // projector rings: dashed ring turns one full dash cycle, centre pad pulses twice
+      tl.fromTo("#dash", { strokeDashoffset: 0 }, { strokeDashoffset: -320, duration: 10, ease: "none" }, 0);
+      tl.fromTo("#beamCore", { opacity: 1 }, { opacity: 0.6, duration: 2.5, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
