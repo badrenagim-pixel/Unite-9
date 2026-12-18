@@ -10,10 +10,12 @@ the videos and pictures).
 | File | Size | What it is |
 |---|---|---|
 | `index.html` | 15,611 bytes | **The page.** Everything else is loaded by it. |
-| `media/standing.mp4` | 271,394 bytes | **The video:** the silent hologram loop that plays when the page opens (MP4, for iPhone/Safari and most phones) |
-| `media/standing.webm` | 149,422 bytes | The same loop in WebM, a backup format for browsers that can't play MP4 |
-| `media/greeting.mp4` | 425,568 bytes | **The greeting:** hologram with the spoken hello, played by "Tap to hear me" (MP4, has sound) |
-| `media/greeting.webm` | 264,430 bytes | The same greeting in WebM (backup format, has sound) |
+| `media/standing.mp4` | 388,414 bytes | **The video:** the silent full-body hologram loop (wave and smile, then standing) that plays when the page opens (MP4, for iPhone/Safari and most phones) |
+| `media/standing.webm` | 571,271 bytes | The same loop in WebM, a backup format for browsers that can't play MP4 |
+| `media/greeting.mp4` | 568,152 bytes | **The greeting:** full-body hologram with the spoken hello, played by "Tap to hear me" (MP4, has sound) |
+| `media/greeting.webm` | 760,550 bytes | The same greeting in WebM (backup format, has sound) |
+| `media/standing-calm.mp4` | 328,110 bytes | Calm version of the loop (no glitches or flicker), used automatically on phones set to reduce motion |
+| `media/standing-calm.webm` | 511,019 bytes | The calm loop in WebM |
 | `badre-nagim.vcf` | 50,805 bytes | **The contact file,** downloaded by "Save contact" (includes the round contact photo) |
 | `icons/linkedin.png` | 3,867 bytes | **Logo:** LinkedIn, official white [in] logo, only resized |
 | `icons/instagram.png` | 28,486 bytes | **Logo:** Instagram, official gradient glyph, only resized |
@@ -22,7 +24,7 @@ the videos and pictures).
 | `fonts/Inter-400.woff2` | 23,664 bytes | Font (Inter, regular), stored locally |
 | `fonts/Inter-700.woff2` | 24,356 bytes | Font (Inter, bold), stored locally |
 
-**Total: 12 files, 1,271,134 bytes (about 1.2 MB).**
+**Total: 14 files, 3,288,135 bytes (about 3.3 MB).**
 
 Keep the folder layout exactly as it is (`media/`, `icons/`, `fonts/` next to `index.html`):
 the page finds its files using these relative paths.

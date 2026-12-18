@@ -87,11 +87,11 @@
   </footer>
 
   <video id="vStand" muted loop playsinline autoplay preload="auto">
-    <source src="media/standing.mp4" type='video/mp4; codecs="avc1.640028"'>
+    <source src="media/standing.mp4" type='video/mp4; codecs="avc1.64001F"'>
     <source src="media/standing.webm" type="video/webm">
   </video>
   <video id="vGreet" playsinline preload="auto">
-    <source src="media/greeting.mp4" type='video/mp4; codecs="avc1.640028, mp4a.40.2"'>
+    <source src="media/greeting.mp4" type='video/mp4; codecs="avc1.64001F, mp4a.40.2"'>
     <source src="media/greeting.webm" type="video/webm">
   </video>
 
@@ -102,7 +102,7 @@
   const SAVE_AT = 6.51;                 // second in the greeting where "Save Contact" is said
   const BLEND = 0.5;                    // last half second of the greeting blends into the loop
   const SCENE_W = 720, SCENE_H = 1280;  // the videos' own drawing space
-  const CROP_Y = 185;                   // empty space above the head we don't need
+  const CROP_Y = 135;                   // empty space above the head we don't need (full-body figure starts at ~160)
   const BOTTOM = 1258;                  // just below the projector disc
   const DOT = 2.7;                      // gap between dots, in screen pixels
 
@@ -110,6 +110,11 @@
   const stage = document.getElementById("stage");
   const cv = document.getElementById("holo"), ctx = cv.getContext("2d");
   const vS = document.getElementById("vStand"), vG = document.getElementById("vGreet");
+  // phones set to reduce motion get the calm standing loop (no glitches, no flicker)
+  if (reduce.matches) {
+    vS.querySelectorAll("source").forEach(el => el.setAttribute("src", el.getAttribute("src").replace("standing.", "standing-calm.")));
+    vS.load();
+  }
   const hear = document.getElementById("hear"), save = document.getElementById("save");
   const caption = document.getElementById("caption");
 
