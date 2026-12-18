@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=720, height=1280" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 720px; height: 1280px; overflow: hidden; background: #d6d8dc; }
+      /* plain light grey studio: a soft lighter centre, no texture */
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+        background: radial-gradient(ellipse 70% 55% at 50% 42%, #e6e7ea 0%, #d6d8dc 60%, #c9ccd1 100%); }
+      /* the figure: cut out from the photo, framed head to mid-thigh with room above the head */
+      #fig { position: absolute; left: -76px; top: 130px; width: 872px; height: 1150px; transform-origin: 50% 100%; }
+      #fig img { width: 100%; height: 100%; display: block; }
+      /* hologram light sweep, clipped to the figure's own shape */
+      #sweep { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png");
+        -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+      #band { position: absolute; top: -20%; left: 0; width: 60%; height: 140%;
+        background: linear-gradient(90deg, rgb(200 245 255 / 0%) 0%, rgb(200 245 255 / 14%) 30%, rgb(220 250 255 / 34%) 50%, rgb(200 245 255 / 14%) 70%, rgb(200 245 255 / 0%) 100%); }
+      /* faint scan lines over the figure only */
+      #scan { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png");
+        -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+        background: repeating-linear-gradient(0deg, rgb(180 240 255 / 16%) 0 2px, rgb(180 240 255 / 0%) 2px 6px); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="720" data-height="1280">
+      <div id="fig">
+        <img src="assets/cutout.png" alt="" />
+        <div id="scan" data-layout-ignore></div>
+        <div id="sweep" data-layout-ignore><div id="band"></div></div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // every motion returns to its start at 10 s so the video loops seamlessly
+      tl.set("#fig", { scaleY: 1, y: 0, rotation: 0 }, 0);
+      // breathing: 4 full breaths of 2.5 s
+      tl.to("#fig", { scaleY: 1.006, y: -2, duration: 1.25, ease: "sine.inOut", yoyo: true, repeat: 7 }, 0);
+      // a very slight weight shift: 2 full sways of 5 s
+      tl.fromTo("#fig", { rotation: 0 }, { keyframes: [{ rotation: 0.35, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }, { rotation: -0.35, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }], repeat: 1 }, 0);
+      // scan lines drift up by whole 6 px periods (60 periods in 10 s) so frame 0 = frame 300
+      tl.fromTo("#scan", { backgroundPositionY: "0px" }, { backgroundPositionY: "-360px", duration: 10, ease: "none" }, 0);
+      // one soft hologram light sweep, mid-loop, fully off the figure at both ends
+      tl.fromTo("#band", { xPercent: -110 }, { xPercent: 180, duration: 2.0, ease: "power1.inOut" }, 4.0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

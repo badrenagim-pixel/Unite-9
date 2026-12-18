@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020507">
+<title>Badre Nagim · Vanccier Digital Design</title>
+<meta name="description" content="Badre Nagim, Founder of Vanccier Digital Design. Tap to hear a hello and save my contact.">
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --holo: #5fffd0; --holo-rgb: 95 255 208; --gold: #ffd84a; --bg: #020507; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: #eafff8; font-family: "Inter", system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); }
+
+  header { flex: none; text-align: center; padding: calc(env(safe-area-inset-top) + 18px) 16px 6px; position: relative; z-index: 2; }
+  h1 { font-size: clamp(24px, 7vw, 34px); font-weight: 700; letter-spacing: 0.5px; color: #f2fffb;
+    text-shadow: 0 0 10px rgb(var(--holo-rgb) / 65%), 0 0 24px rgb(var(--holo-rgb) / 35%); }
+  .line { margin-top: 4px; font-size: clamp(13px, 3.8vw, 16px); color: rgb(var(--holo-rgb) / 90%); letter-spacing: 0.3px; }
+
+  #stage { flex: 1 1 auto; position: relative; min-height: 0; }
+  #holo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; z-index: 0; transition: opacity 70ms linear; }
+  #stage { z-index: 1; }
+  #scan { position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply;
+    background: repeating-linear-gradient(0deg, rgb(0 0 0 / 70%) 0 1px, rgb(0 0 0 / 0%) 1px 4px);
+    animation: drift 8s linear infinite; }
+  @keyframes drift { to { background-position: 0 -64px; } }
+
+  footer { flex: none; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: nowrap;
+    padding: 8px 16px calc(env(safe-area-inset-bottom) + 18px); position: relative; z-index: 2; }
+  button, .btn { display: inline-flex; align-items: center; text-decoration: none; font: 700 16px/1 "Inter", system-ui, sans-serif; border-radius: 999px; padding: 14px 20px; min-height: 48px; white-space: nowrap; cursor: pointer; border: 0; }
+  #hear { background: rgb(var(--holo-rgb) / 10%); color: #eafff8; border: 1.5px solid rgb(var(--holo-rgb) / 75%);
+    box-shadow: 0 0 14px rgb(var(--holo-rgb) / 25%); }
+  #hear[hidden] { display: none; }
+  #save { background: var(--gold); color: #1a1400; box-shadow: 0 0 0 1.5px rgb(255 240 170 / 55%), 0 0 18px rgb(255 216 74 / 35%); transition: box-shadow 0.4s ease; }
+  /* glow when the greeting says "Save Contact": two slow pulses (well under 3 a second) */
+  #save.glow { animation: glow 1s ease-in-out 2; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 2px rgb(255 245 190 / 95%), 0 0 34px rgb(255 216 74 / 90%), 0 0 60px rgb(255 216 74 / 45%); } }
+  button:focus-visible, .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  video { display: none; }
+
+  /* people who ask their phone for less motion: no flicker, scan lines or dust (dust is handled in the script) */
+  @media (prefers-reduced-motion: reduce) {
+    #scan { display: none; }
+    #holo { transition: none; }
+    #save.glow { animation: none; box-shadow: 0 0 0 2px rgb(255 245 190 / 95%), 0 0 30px rgb(255 216 74 / 80%); }
+  }
+  @media (max-width: 350px) { button, .btn { font-size: 14px; padding: 13px 14px; } footer { gap: 8px; } }
+</style>
+</head>
+<body>
+  <canvas id="holo" aria-hidden="true"></canvas>
+  <header>
+    <h1>Badre Nagim</h1>
+    <p class="line">Founder, Vanccier Digital Design</p>
+  </header>
+
+  <main id="stage" aria-label="Hologram of Badre Nagim">
+        <div id="scan" aria-hidden="true"></div>
+    <p class="sr" id="caption" aria-live="polite"></p>
+  </main>
+
+  <footer>
+    <button id="hear" type="button">▶ Tap to hear me</button>
+    <a id="save" class="btn" href="badre-nagim.vcf" type="text/vcard">Save contact</a>
+  </footer>
+
+  <video id="vStand" muted loop playsinline autoplay preload="auto">
+    <source src="media/standing.mp4" type='video/mp4; codecs="avc1.640028"'>
+    <source src="media/standing.webm" type="video/webm">
+  </video>
+  <video id="vGreet" playsinline preload="auto">
+    <source src="media/greeting.mp4" type='video/mp4; codecs="avc1.640028, mp4a.40.2"'>
+    <source src="media/greeting.webm" type="video/webm">
+  </video>
+
+<script>
+(() => {
+  // ---- settings ----
+  const HOLO = [95, 255, 208];          // mint green
+  const SAVE_AT = 6.51;                 // second in the greeting where "Save Contact" is said
+  const BLEND = 0.5;                    // last half second of the greeting blends into the loop
+  const SCENE_W = 720, SCENE_H = 1280;  // the videos' own drawing space
+  const CROP_Y = 185;                   // empty space above the head we don't need
+  const BOTTOM = 1258;                  // just below the projector disc
+  const DOT = 2.7;                      // gap between dots, in screen pixels
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const stage = document.getElementById("stage");
+  const cv = document.getElementById("holo"), ctx = cv.getContext("2d");
+  const vS = document.getElementById("vStand"), vG = document.getElementById("vGreet");
+  const hear = document.getElementById("hear"), save = document.getElementById("save");
+  const caption = document.getElementById("caption");
+
+
+  // a pre-drawn glowing dot, stamped thousands of times per frame
+  const sprite = document.createElement("canvas"); sprite.width = sprite.height = 32;
+  (() => { const s = sprite.getContext("2d"), g = s.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(235,255,248,1)"); g.addColorStop(0.28, `rgba(${HOLO},0.95)`); g.addColorStop(0.6, `rgba(${HOLO},0.25)`); g.addColorStop(1, `rgba(${HOLO},0)`);
+    s.fillStyle = g; s.fillRect(0, 0, 32, 32); })();
+
+  let W = 0, H = 0, dpr = 1, sc = 1, ox = 0, oy = 0, cols = 0, rows = 0;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = stage.getBoundingClientRect(); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const sw = r.width, sh = r.height;
+    const visH = BOTTOM - CROP_Y;
+    sc = Math.min(sw / (SCENE_W * 0.86), sh / visH);   // fill the stage height; allow slight side crop of empty edges
+    ox = r.left + (sw - SCENE_W * sc) / 2; oy = r.top + (sh - visH * sc) / 2 - CROP_Y * sc;
+      }
+  addEventListener("resize", layout); layout();
+
+  // dust motes rising through the beam
+  const motes = Array.from({ length: 34 }, () => newMote(true));
+  function newMote(anyY) { return { x: 200 + Math.random() * 320, y: anyY ? 700 + Math.random() * 460 : 1160, v: 18 + Math.random() * 30, a: 0.25 + Math.random() * 0.45, r: 1.2 + Math.random() * 1.8 }; }
+
+  // ---- state ----
+  let mode = "stand";   // "stand" | "greet"
+  let glowed = false, dash = 0, last = performance.now();
+
+  function drawScene(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // dark background with a soft teal glow around the hologram (edges match the page colour exactly)
+    const R = Math.max(W, H) * 0.75, gx = W / 2, gy = oy + 760 * sc;
+    const bgG = ctx.createRadialGradient(gx, gy, 0, gx, gy, R);
+    bgG.addColorStop(0, "#0b1f1d"); bgG.addColorStop(0.55, "#050d10"); bgG.addColorStop(1, "#020507");
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc);
+
+    // projector disc: many thin rings, one slowly turning dashed ring, glowing centre
+    const cx = 360, cy = 1165;
+    const pad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 300);
+    pad.addColorStop(0, `rgba(${HOLO},0.5)`); pad.addColorStop(0.45, `rgba(${HOLO},0.12)`); pad.addColorStop(1, `rgba(${HOLO},0)`);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.28); ctx.fillStyle = pad; ctx.beginPath(); ctx.arc(0, 0, 300, 0, 7); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const rx = 290 - i * 27;
+      ctx.strokeStyle = `rgba(${HOLO},${0.18 + 0.05 * (i % 3)})`;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, rx * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (!reduce.matches) dash -= dt * 22;
+    ctx.setLineDash([16, 12]); ctx.lineDashOffset = dash; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(170,255,230,0.7)";
+    ctx.beginPath(); ctx.ellipse(cx, cy, 185, 52, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(210,255,240,0.95)"; ctx.fillStyle = `rgba(${HOLO},0.25)`;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 70, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // the person as dots
+    drawDots();
+
+    // dust (off for reduced motion)
+    if (!reduce.matches) {
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc); ctx.globalCompositeOperation = "lighter";
+      for (const m of motes) {
+        m.y -= m.v * dt; if (m.y < 420) Object.assign(m, newMote(false));
+        const fade = Math.min(1, (m.y - 420) / 260);
+        ctx.globalAlpha = m.a * fade; ctx.drawImage(sprite, m.x - m.r * 2, m.y - m.r * 2, m.r * 4, m.r * 4);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawDots() {
+    // draw the hologram video (already in the mint hologram look, on black) so black becomes see-through
+    let blend = 0, src = null;
+    if (mode === "greet" && vG.readyState >= 2) {
+      const left = (vG.duration || 9.2) - vG.currentTime;
+      if (left < BLEND) blend = 1 - Math.max(0, left) / BLEND;
+      src = vG;
+    } else if (vS.readyState >= 2) src = vS;
+    if (!src) return;
+    const vw = src.videoWidth || 540, vh = src.videoHeight || 960, top = CROP_Y / SCENE_H;
+    const put = (v, a) => { ctx.globalAlpha = a; ctx.drawImage(v, 0, top * vh, vw, vh * (1 - top), ox, oy + CROP_Y * sc, SCENE_W * sc, (SCENE_H - CROP_Y) * sc); };
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    if (src === vG && blend > 0 && vS.readyState >= 2) { put(vG, 1 - blend); put(vS, blend); }
+    else put(src, 1);
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (mode === "greet" && !glowed && vG.currentTime >= SAVE_AT) { glowed = true; save.classList.add("glow"); }
+    drawScene(dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // gentle flicker: one short soft dip every 4–9 seconds (never more than once a second)
+  (function flick() {
+    setTimeout(() => {
+      if (!reduce.matches) { cv.style.opacity = "0.82"; setTimeout(() => (cv.style.opacity = "1"), 90); }
+      flick();
+    }, 4000 + Math.random() * 5000);
+  })();
+
+  // start the silent loop at once; if the phone blocks it, start on the first touch
+  function startLoop() { vS.muted = true; const p = vS.play(); if (p && p.catch) p.catch(() => {}); }
+  startLoop();
+  addEventListener("pointerdown", startLoop, { once: true });
+
+  hear.addEventListener("click", () => {
+    hear.hidden = true;
+    glowed = false; save.classList.remove("glow");
+    vG.currentTime = 0; vG.muted = false;
+    mode = "greet";
+    caption.textContent = "Hello, I'm Badre Nagim, from Vanccier Digital Design. I build websites that help small businesses get found. Tap Save Contact below, and let's connect.";
+    vG.play().catch(() => { mode = "stand"; hear.hidden = false; });
+    // hold the loop on its first frame, ready for the blend
+    vS.pause(); vS.currentTime = 0;
+  });
+  vG.addEventListener("ended", () => {
+    mode = "stand"; vS.currentTime = 0; startLoop();
+  });
+})();
+</script>
+</body>
+</html>

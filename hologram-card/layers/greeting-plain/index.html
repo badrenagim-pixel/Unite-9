@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=720, height=1280" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      :root { --mint: #5fffd0; --mint-soft: rgb(95 255 208 / 35%); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 720px; height: 1280px; overflow: hidden; background: #03080a; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+        background: radial-gradient(ellipse 80% 55% at 50% 62%, #0b1f1d 0%, #050d10 55%, #020507 100%); }
+
+      /* light beam rising from the projector */
+      #beam { position: absolute; left: 0; top: 0; width: 720px; height: 1280px;
+        background: linear-gradient(0deg, rgb(95 255 208 / 26%) 0%, rgb(95 255 208 / 8%) 55%, rgb(95 255 208 / 0%) 92%);
+        clip-path: polygon(16% 8%, 84% 8%, 76% 91%, 24% 91%);
+        -webkit-mask-image: linear-gradient(180deg,#000 80%,transparent 90%); mask-image: linear-gradient(180deg,#000 80%,transparent 90%); }
+      #beamCore { position: absolute; left: 0; top: 0; width: 720px; height: 1280px;
+        background: linear-gradient(0deg, rgb(160 255 230 / 18%) 0%, rgb(160 255 230 / 0%) 70%);
+        clip-path: polygon(38% 30%, 62% 30%, 58% 91%, 42% 91%);
+        -webkit-mask-image: linear-gradient(180deg,#000 80%,transparent 90%); mask-image: linear-gradient(180deg,#000 80%,transparent 90%); }
+
+      /* projector disc: concentric glowing rings, seen at an angle */
+      #disc { position: absolute; left: 60px; top: 1080px; width: 600px; height: 170px; }
+      #disc svg { width: 100%; height: 100%; overflow: visible; }
+
+      /* the figure: mint hologram, see-through, outline glow, legs dissolving into the beam */
+      #figWrap { position: absolute; left: -76px; top: 120px; width: 872px; height: 1150px; transform-origin: 50% 100%;
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 90%); mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 90%); }
+      #fig { position: absolute; inset: 0; }
+      #fig img { width: 100%; height: 100%; display: block; filter: url(#holoTint) drop-shadow(0 0 3px var(--mint)) drop-shadow(0 0 14px rgb(95 255 208 / 55%)); opacity: 0.9; }
+      #scan { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+        background: repeating-linear-gradient(0deg, rgb(2 10 10 / 55%) 0 2px, rgb(2 10 10 / 0%) 2px 5px); }
+      #sweep { position: absolute; inset: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+      #band { position: absolute; left: 0; top: 0; width: 100%; height: 22%;
+        background: linear-gradient(180deg, rgb(180 255 235 / 0%) 0%, rgb(180 255 235 / 38%) 50%, rgb(180 255 235 / 0%) 100%); }
+      #glitch { position: absolute; left: 0; width: 100%; height: 26px; top: 380px; overflow: hidden; opacity: 0; }
+
+      /* dust rising in the beam */
+      #dust { position: absolute; inset: 0; pointer-events: none; }
+      .mote { position: absolute; left: 0; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 6px var(--mint); display: block; }
+      #speak { position: absolute; inset: 0; opacity: 0;
+        -webkit-mask-image: url("assets/cutout.png"); mask-image: url("assets/cutout.png"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+        background: radial-gradient(ellipse 55% 40% at 50% 30%, rgb(200 255 238 / 70%), rgb(95 255 208 / 25%) 60%, rgb(95 255 208 / 0%) 100%); mix-blend-mode: screen; }
+      #ripples { position: absolute; left: 60px; top: 1080px; width: 600px; height: 170px; }
+      #ripples svg, #arrow svg { width: 100%; height: 100%; overflow: visible; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
+      #saveBtn { position: absolute; left: 225px; top: 1172px; width: 270px; height: 70px; border-radius: 35px; opacity: 0;
+        background: #ffd84a; color: #1a1400; font: 700 28px/70px "Inter", sans-serif; text-align: center; letter-spacing: 0.2px;
+        box-shadow: 0 0 0 2px rgb(255 240 170 / 60%), 0 0 26px rgb(255 216 74 / 55%); }
+      #arrow { position: absolute; left: 344px; top: 1104px; width: 32px; height: 45px; opacity: 0; filter: drop-shadow(0 0 4px rgb(255 216 74 / 85%)); }
+      /* person only, in the approved hologram look, on pure black: the page adds disc, beam, dust and scan lines */
+      #root { background: #000 !important; }
+      #beam, #beamCore, #disc, #dust, #scan, #ripples, #arrow, #saveBtn { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <!-- map brightness to mint: dark suit stays faint, highlights glow -->
+      <filter id="holoTint" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0.06 0.16 0.03 0 0.02  0.30 0.80 0.15 0 0.10  0.24 0.62 0.12 0 0.08  0 0 0 1 0" />
+        <feComponentTransfer><feFuncR type="gamma" exponent="0.85" amplitude="1.1" /><feFuncG type="gamma" exponent="0.85" amplitude="1.15" /><feFuncB type="gamma" exponent="0.85" amplitude="1.1" /></feComponentTransfer>
+      </filter>
+    </svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="9.2" data-width="720" data-height="1280">
+      <div id="beam" data-layout-ignore></div>
+      <div id="beamCore" data-layout-ignore></div>
+      <div id="disc" data-layout-ignore>
+        <svg viewBox="0 0 600 170">
+          <defs><radialGradient id="pad" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5fffd0" stop-opacity="0.55" /><stop offset="0.5" stop-color="#5fffd0" stop-opacity="0.12" /><stop offset="1" stop-color="#5fffd0" stop-opacity="0" /></radialGradient></defs>
+          <ellipse cx="300" cy="85" rx="300" ry="85" fill="url(#pad)" />
+          <ellipse cx="300" cy="85" rx="290" ry="80" fill="none" stroke="#5fffd0" stroke-opacity="0.55" stroke-width="3" />
+          <ellipse cx="300" cy="85" rx="235" ry="64" fill="none" stroke="#5fffd0" stroke-opacity="0.45" stroke-width="2" />
+          <ellipse id="dash" cx="300" cy="85" rx="185" ry="50" fill="none" stroke="#9fffe4" stroke-opacity="0.7" stroke-width="3" stroke-dasharray="18 14" />
+          <ellipse cx="300" cy="85" rx="130" ry="35" fill="none" stroke="#5fffd0" stroke-opacity="0.5" stroke-width="2" />
+          <ellipse cx="300" cy="85" rx="70" ry="19" fill="#5fffd0" fill-opacity="0.25" stroke="#c8fff0" stroke-opacity="0.9" stroke-width="3" />
+        </svg>
+      </div>
+      <div id="figWrap" data-layout-ignore>
+        <div id="fig">
+          <img src="assets/cutout.png" alt="" />
+          <div id="scan"></div>
+          <div id="sweep"><div id="band"></div></div>
+          <div id="speak"></div>
+        </div>
+      </div>
+      <div id="dust" data-layout-ignore></div>
+      <div id="ripples" data-layout-ignore>
+        <svg viewBox="0 0 600 170"><ellipse id="rip1" cx="300" cy="85" rx="70" ry="19" fill="none" stroke="#c8fff0" stroke-width="4" opacity="0" /><ellipse id="rip2" cx="300" cy="85" rx="70" ry="19" fill="none" stroke="#5fffd0" stroke-width="3" opacity="0" /><ellipse id="padGold" cx="300" cy="85" rx="70" ry="19" fill="#ffd84a" fill-opacity="0.18" stroke="#ffe27a" stroke-width="3" opacity="0" /><ellipse id="ripGold" cx="300" cy="85" rx="70" ry="19" fill="none" stroke="#ffd84a" stroke-width="2.5" opacity="0" /></svg>
+      </div>
+      <div id="saveBtn" data-layout-ignore>Save contact</div>
+      <div id="arrow" data-layout-ignore>
+        <svg viewBox="0 0 24 34"><g fill="none" stroke="#ffe27a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="29" /><polyline points="4,21 12,29 20,21" /></g></svg>
+      </div>
+      <audio id="voice" src="audio/greeting_voice.wav" data-start="0" data-duration="9.005" data-track-index="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // rising dust: seeded, each mote loops a whole number of times in 10 s
+      (function () {
+        let s = 2718;
+        const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+        const dust = document.getElementById("dust");
+        for (let i = 0; i < 26; i++) {
+          const m = document.createElement("i");
+          m.className = "mote";
+          dust.appendChild(m);
+          const x = 190 + r() * 340, cycles = 1 + Math.floor(r() * 2), period = 10 / cycles, phase = r();
+          const y0 = 1150, y1 = 380 + r() * 300;
+          // start partway up so the screen is never empty; the path is periodic, so frame 300 = frame 0
+          tl.fromTo(m, { x: x, y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase) },
+            { y: y1, opacity: 0, duration: period * (1 - phase), ease: "none" }, 0);
+          tl.fromTo(m, { y: y0, opacity: 0.6 }, { y: y1, opacity: 0, duration: period, ease: "none", repeat: cycles - 1, immediateRender: false }, period * (1 - phase));
+          tl.fromTo(m, { y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase) }, { y: y0 - (y0 - y1) * phase, opacity: 0.6 * (1 - phase), duration: 0.001, immediateRender: false }, 9.2 - 0.001);
+        }
+      })();
+      // breathing: 3 full breaths, then still, so the last frame matches the standing pose
+      tl.set("#figWrap", { scaleY: 1, y: 0, rotation: 0 }, 0);
+      tl.to("#figWrap", { scaleY: 1.006, y: -2, duration: 1.25, ease: "sine.inOut", yoyo: true, repeat: 5 }, 0);
+      tl.fromTo("#figWrap", { rotation: 0 }, { keyframes: [{ rotation: 0.3, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }, { rotation: -0.3, duration: 1.25, ease: "sine.out" }, { rotation: 0, duration: 1.25, ease: "sine.in" }] }, 0);
+      tl.fromTo("#scan", { backgroundPositionY: "0px" }, { backgroundPositionY: "-184px", duration: 9.2, ease: "none" }, 0);
+      tl.fromTo("#band", { yPercent: 470 }, { yPercent: -120, duration: 2.2, ease: "power1.inOut" }, 3.4);
+      tl.fromTo("#dash", { strokeDashoffset: 0 }, { strokeDashoffset: -294, duration: 9.2, ease: "none" }, 0);
+      tl.fromTo("#beamCore", { opacity: 1 }, { opacity: 0.6, duration: 2.5, ease: "sine.inOut", yoyo: true, repeat: 2 }, 0);
+      // the glow swells with the voice (smoothed loudness, one value per video frame)
+      const env = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.004, 0.016, 0.138, 0.279, 0.473, 0.669, 0.857, 0.906, 0.9, 0.814, 0.688, 0.523, 0.361, 0.226, 0.125, 0.091, 0.113, 0.182, 0.254, 0.323, 0.332, 0.281, 0.308, 0.363, 0.399, 0.414, 0.432, 0.422, 0.347, 0.311, 0.33, 0.405, 0.389, 0.349, 0.287, 0.232, 0.182, 0.142, 0.153, 0.146, 0.127, 0.107, 0.107, 0.097, 0.134, 0.232, 0.274, 0.292, 0.318, 0.299, 0.226, 0.176, 0.163, 0.178, 0.197, 0.2, 0.186, 0.148, 0.161, 0.225, 0.26, 0.271, 0.296, 0.25, 0.163, 0.16, 0.184, 0.162, 0.167, 0.186, 0.141, 0.144, 0.17, 0.173, 0.162, 0.161, 0.135, 0.116, 0.101, 0.081, 0.061, 0.042, 0.027, 0.011, 0.003, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.063, 0.178, 0.265, 0.287, 0.4, 0.477, 0.5, 0.562, 0.637, 0.538, 0.434, 0.454, 0.467, 0.483, 0.483, 0.47, 0.345, 0.216, 0.181, 0.274, 0.326, 0.322, 0.313, 0.268, 0.182, 0.115, 0.137, 0.136, 0.124, 0.132, 0.19, 0.263, 0.349, 0.365, 0.339, 0.28, 0.182, 0.105, 0.074, 0.147, 0.271, 0.409, 0.493, 0.507, 0.443, 0.495, 0.508, 0.475, 0.494, 0.531, 0.404, 0.26, 0.214, 0.225, 0.217, 0.185, 0.156, 0.136, 0.176, 0.192, 0.184, 0.183, 0.172, 0.092, 0.1, 0.125, 0.146, 0.16, 0.163, 0.107, 0.076, 0.056, 0.039, 0.026, 0.016, 0.008, 0.003, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.018, 0.142, 0.342, 0.542, 0.697, 0.7, 0.587, 0.428, 0.271, 0.258, 0.416, 0.604, 0.621, 0.598, 0.461, 0.31, 0.144, 0.267, 0.393, 0.483, 0.492, 0.481, 0.329, 0.264, 0.198, 0.164, 0.143, 0.158, 0.15, 0.207, 0.305, 0.395, 0.415, 0.41, 0.361, 0.264, 0.174, 0.108, 0.041, 0.02, 0.111, 0.163, 0.186, 0.275, 0.409, 0.512, 0.541, 0.557, 0.52, 0.378, 0.223, 0.209, 0.24, 0.248, 0.286, 0.264, 0.203, 0.132, 0.073, 0.032, 0.023, 0.028, 0.031, 0.03, 0.027, 0.013, 0.003, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      tl.set("#speak", { opacity: 0 }, 0);
+      env.forEach((e, i) => tl.to("#speak", { opacity: 0.1 + 0.6 * e, duration: 1 / 30, ease: "none" }, i / 30));
+      tl.to("#speak", { opacity: 0, duration: 0.3, ease: "power1.out" }, env.length / 30);
+      // "Hi": two soft rings ripple out from the projector
+      [["#rip1", 0.5], ["#rip2", 0.8]].forEach(([id, t0]) => {
+        tl.fromTo(id, { attr: { rx: 70, ry: 19 }, opacity: 0.9 }, { attr: { rx: 330, ry: 94 }, opacity: 0, duration: 1.4, ease: "power2.out" }, t0);
+      });
+      // "Save Contact": the yellow button appears and a small arrow points at it
+      const tS = 6.506;
+      tl.fromTo("#saveBtn", { opacity: 0, y: 16, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, tS - 0.25);
+      tl.fromTo("#arrow", { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, tS + 0.1);
+      tl.to("#arrow", { y: 8, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 3 }, tS + 0.5);
+      tl.to("#saveBtn", { boxShadow: "0 0 0 2px rgb(255 240 170 / 90%), 0 0 44px rgb(255 216 74 / 85%)", duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, tS + 0.3);
+      tl.to("#arrow", { opacity: 0, duration: 0.4, ease: "power1.in" }, 9.2 - 0.5);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
